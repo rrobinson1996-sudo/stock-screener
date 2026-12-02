@@ -1,0 +1,181 @@
+Loaded 101 NASDAQ-100 tickers from Nasdaq.com.
+Downloading 8y of daily data for 103 symbols...
+Fetching earnings dates for 101 tickers...
+  earnings dates found for 101/101 (100 with PAST report dates, needed to spot earnings-driven moves)
+  NOTE: tickers without past dates rely on the price-gap check to exclude event-driven Signs of Strength.
+Backtesting 99 tickers on 252 dates (2021-08-30 to 2026-08-31)...
+  25/252 dates done
+  50/252 dates done
+  75/252 dates done
+  100/252 dates done
+  125/252 dates done
+  150/252 dates done
+  175/252 dates done
+  200/252 dates done
+  225/252 dates done
+  250/252 dates done
+
+====================================================================================================
+ BACKTEST RESULTS  |  excess = return minus QQQ over the same window  |  StopTrade = 60d hold with 5.0xATR stop
+====================================================================================================
+                         Group     N  Tickers  Excess20d_avg%  Excess60d_avg%  Excess60d_med%  Return60d_avg%  Beat_QQQ_60d%  StopTrade_avg%  StopTrade_win%  Worst_trade%
+      All evaluated (baseline) 23630       99            0.49            1.60           -0.71            5.30           48.1            4.20            52.3         -53.2
+Passed gates (ignoring regime)  2844       96            0.75            1.32           -1.27            5.06           46.7            3.92            49.6         -35.6
+     Passed gates, score >= 40  2829       96            0.76            1.33           -1.26            5.10           46.7            3.95            49.7         -35.6
+                BUY candidates   977       81            1.36            5.12            1.38            8.61           54.2            6.82            55.0         -34.7
+         BUY: new entries only   471       81            0.60            3.90           -0.39            7.38           49.0            5.55            52.0         -34.7
+   Gates ok but regime CAUTION   308       55           -0.53           -2.74           -3.69            0.97           42.5            0.12            43.8         -24.9
+    Any Wyckoff SOS (no gates)  1394       83            0.68            1.92            0.09            4.68           50.6            3.14            52.2         -46.4
+
+ By score bucket (all rows, gates ignored):
+          Group    N  Tickers  Excess20d_avg%  Excess60d_avg%  Excess60d_med%  Return60d_avg%  Beat_QQQ_60d%  StopTrade_avg%  StopTrade_win%  Worst_trade%
+  Score [0, 30) 8436       98            0.56            1.75           -0.33            5.37           49.2            4.35            53.0         -53.2
+ Score [30, 45) 5983       98           -0.12            0.46           -1.18            4.15           46.7            3.08            51.9         -48.7
+ Score [45, 60) 5966       99            0.63            1.36           -0.99            5.19           47.2            4.33            52.4         -51.4
+ Score [60, 75) 2603       98            1.14            3.96           -0.23            7.84           49.5            5.77            50.5         -50.1
+Score [75, 101)  642       68            1.12            2.88            0.03            5.75           50.2            4.96            55.0         -40.1
+
+ Stop-width comparison (60-day hold, enter next open, exit at stop or day 60):
+                      Group     N  2.5xATR_avg%  2.5xATR_win%  2.5xATR_worst%  3.5xATR_avg%  3.5xATR_win%  3.5xATR_worst%  5.0xATR_avg%  5.0xATR_win%  5.0xATR_worst%  NoStop_avg%  NoStop_win%  NoStop_worst%
+   All evaluated (baseline) 23630          2.80          36.4           -43.7          3.58          45.1           -44.3          4.20          52.3           -53.2         5.30         57.3          -67.7
+             BUY candidates   977          4.07          35.4           -24.0          5.32          45.3           -30.7          6.82          55.0           -34.7         8.61         61.7          -55.3
+      BUY: new entries only   471          3.27          34.4           -24.0          3.94          42.7           -30.7          5.55          52.0           -34.7         7.38         57.7          -55.3
+Gates ok but regime CAUTION   308         -0.39          28.9           -15.2          0.05          37.0           -19.8          0.12          43.8           -24.9         0.97         47.4          -35.2
+
+ Stop-STYLE comparison (BUY signals, 5xATR starting stop, 60-day max hold):
+   fixed = never moves | atr_trail = raised to close - 5xATR daily | breakeven = to entry once up 1x risk | pnf_trail = under each completed P&F O column
+                Group     Style   N  Avg_return_pct  Median_pct  Win_pct  Worst_pct  Best_pct  Avg_days_held  Stopped_out_pct
+       BUY candidates     fixed 977            6.82        2.98     55.0      -34.7     317.0           50.5             30.8
+       BUY candidates atr_trail 977            5.77       -1.52     47.2      -34.7     317.0           41.7             62.5
+       BUY candidates breakeven 977            6.71        0.54     50.4      -34.7     317.0           49.1             38.0
+       BUY candidates pnf_trail 977            6.28        0.81     52.4      -34.7     317.0           46.3             41.9
+BUY: new entries only     fixed 471            5.55        0.76     52.0      -34.7     231.1           50.7             31.4
+BUY: new entries only atr_trail 471            4.39       -2.25     44.6      -34.7     231.1           42.2             63.7
+BUY: new entries only breakeven 471            5.52        0.00     46.9      -34.7     231.1           49.0             39.5
+BUY: new entries only pnf_trail 471            4.93       -0.30     48.8      -34.7     231.1           46.1             43.3
+
+ Simple P&F rules vs the full system (60-day hold, 5xATR stop; P&F groups counted once when a stock enters the group):
+                                        Group     N  Tickers  Excess60d_avg%  Excess60d_med%  Return60d_avg%  Beat_QQQ_60d%  StopTrade_avg%  StopTrade_win%  Worst_trade%
+           Baseline (every stock, every week) 23630       99            1.60           -0.71            5.30           48.1            4.20            52.3         -53.2
+                    Price P&F on a buy signal   952       99            1.62           -1.35            5.21           46.6            3.75            50.0         -39.0
+              RS P&F (vs QQQ) on a buy signal   706       99            0.85           -0.89            4.40           47.5            2.61            49.2         -50.1
+               Both P&F charts on buy signals   787       99            0.96           -0.33            4.36           48.7            2.63            49.3         -50.1
+               Both P&F buys + RISK-ON regime   686       99            1.42           -1.57            7.85           46.9            5.62            52.9         -50.1
+Fresh RS buy (<=5 days) + price buy + RISK-ON   606       99            2.94            0.10            6.38           50.2            4.74            52.1         -50.1
+                 FULL SYSTEM: BUY new entries   471       81            3.90           -0.39            7.38           49.0            5.55            52.0         -34.7
+
+ Upside to P&F target: does more upside mean better results? (BUY signals, 60-day hold)
+                             Group   N  Excess60d_avg%  Excess60d_med%  Beat_QQQ_60d%  StopTrade_avg%  StopTrade_win%  Worst_trade%
+ BUY candidates: target met / none   8           -1.89           -0.96           37.5           -0.91            37.5         -19.2
+             BUY candidates: 0-10% 208            2.00           -0.78           48.1            5.98            56.2         -27.3
+            BUY candidates: 10-20% 202            5.36            1.68           55.9            6.25            55.0         -31.5
+            BUY candidates: 20-35% 217            1.40           -0.52           48.8            3.42            47.9         -30.7
+              BUY candidates: 35%+ 342            9.41            3.69           60.8           10.01            59.1         -34.7
+BUY new entries: target met / none   6           -5.36           -3.15           16.7           -1.71            33.3         -18.2
+            BUY new entries: 0-10% 107           -1.62           -3.37           40.2            1.87            49.5         -27.3
+           BUY new entries: 10-20%  98            5.19            0.21           51.0            6.17            53.1         -31.5
+           BUY new entries: 20-35% 108            0.41           -1.15           48.1            3.35            50.9         -30.7
+             BUY new entries: 35%+ 152            9.79            2.06           55.9            9.59            54.6         -34.7
+
+ Reward-to-risk (Upside / Risk): does more upside mean better results? (BUY signals, 60-day hold)
+                             Group   N  Excess60d_avg%  Excess60d_med%  Beat_QQQ_60d%  StopTrade_avg%  StopTrade_win%  Worst_trade%
+ BUY candidates: target met / none   8           -1.89           -0.96           37.5           -0.91            37.5         -19.2
+           BUY candidates: under 1 297            3.61            0.06           50.5            6.25            53.9         -31.5
+               BUY candidates: 1-2 254            3.89           -0.33           48.8            4.55            49.6         -31.7
+               BUY candidates: 2-3 169            3.38            0.90           53.8            6.10            53.8         -33.1
+                BUY candidates: 3+ 249            9.60            4.77           65.1           10.55            63.1         -34.7
+BUY new entries: target met / none   6           -5.36           -3.15           16.7           -1.71            33.3         -18.2
+          BUY new entries: under 1 153            0.96           -3.10           43.1            3.33            49.0         -31.5
+              BUY new entries: 1-2 123            4.77           -0.56           47.2            6.55            50.4         -30.1
+              BUY new entries: 2-3  84            4.25            2.28           54.8            6.48            56.0         -24.9
+               BUY new entries: 3+ 105            7.40            1.90           57.1            7.27            56.2         -34.7
+
+ Room-to-target gate check: do 'target met' and 'no target' BUYs lag in BOTH periods? (60-day hold)
+                                                             Group   N  Excess60d_avg%  Excess60d_med%  Beat_QQQ_60d%  StopTrade_avg%  StopTrade_win%  Worst_trade%
+                     2021-23 (incl. 2022 bear) | new entries | all 166            1.38           -0.04           50.0            5.18            56.0         -30.1
+              2021-23 (incl. 2022 bear) | new entries | target MET   0             NaN             NaN            NaN             NaN             NaN           NaN
+               2021-23 (incl. 2022 bear) | new entries | NO target   1           12.66           12.66          100.0           24.84           100.0          24.8
+ 2021-23 (incl. 2022 bear) | new entries | ROOM left (gate passes) 165            1.31           -0.14           49.7            5.06            55.8         -30.1
+                    2021-23 (incl. 2022 bear) | all BUY rows | all 343            2.53            1.20           53.1            6.07            59.2         -30.1
+             2021-23 (incl. 2022 bear) | all BUY rows | target MET   1           12.48           12.48          100.0           22.20           100.0          22.2
+              2021-23 (incl. 2022 bear) | all BUY rows | NO target   1           12.66           12.66          100.0           24.84           100.0          24.8
+2021-23 (incl. 2022 bear) | all BUY rows | ROOM left (gate passes) 341            2.47            1.07           52.8            5.97            58.9         -30.1
+                                       2024-26 | new entries | all 305            5.27           -0.40           48.5            5.75            49.8         -34.7
+                                2024-26 | new entries | target MET   0             NaN             NaN            NaN             NaN             NaN           NaN
+                                 2024-26 | new entries | NO target   5           -8.96           -5.30            0.0           -7.02            20.0         -18.2
+                   2024-26 | new entries | ROOM left (gate passes) 300            5.50           -0.20           49.3            5.96            50.3         -34.7
+                                      2024-26 | all BUY rows | all 634            6.53            1.57           54.9            7.23            52.7         -34.7
+                               2024-26 | all BUY rows | target MET   0             NaN             NaN            NaN             NaN             NaN           NaN
+                                2024-26 | all BUY rows | NO target   6           -6.71           -3.15           16.7           -9.06            16.7         -19.2
+                  2024-26 | all BUY rows | ROOM left (gate passes) 628            6.66            1.64           55.3            7.38            53.0         -34.7
+                                     All years | new entries | all 471            3.90           -0.39           49.0            5.55            52.0         -34.7
+                              All years | new entries | target MET   0             NaN             NaN            NaN             NaN             NaN           NaN
+                               All years | new entries | NO target   6           -5.36           -3.15           16.7           -1.71            33.3         -18.2
+                 All years | new entries | ROOM left (gate passes) 465            4.02           -0.14           49.5            5.64            52.3         -34.7
+                                    All years | all BUY rows | all 977            5.12            1.38           54.2            6.82            55.0         -34.7
+                             All years | all BUY rows | target MET   1           12.48           12.48          100.0           22.20           100.0          22.2
+                              All years | all BUY rows | NO target   7           -3.94           -0.99           28.6           -4.21            28.6         -19.2
+                All years | all BUY rows | ROOM left (gate passes) 969            5.18            1.52           54.4            6.88            55.1         -34.7
+
+CAVEATS: current index members only (survivorship bias - compare against the baseline row, not zero);
+         overlapping weekly windows overstate sample size; no commissions/slippage.
+All signal rows saved to backtest_signals.csv
+backtest done in 117s
+471 BUY new entries; simulating exits A-D...
+  50/471 trades, 120s
+  100/471 trades, 123s
+  150/471 trades, 126s
+  200/471 trades, 130s
+  250/471 trades, 133s
+  300/471 trades, 136s
+  350/471 trades, 140s
+  400/471 trades, 143s
+  450/471 trades, 148s
+TEST 1 - exits (BUY new entries). ex = avg excess vs QQQ per trade, points.
+
+    Period Exit   N  Avg_excess  Med_excess  Avg_return  Win_pct  Worst  Avg_days  Censored
+P1 2021-23    A 166        1.25       -2.41        5.18     56.0  -30.1      49.3         0
+P1 2021-23    B 166       -0.52       -1.17        1.18     45.2  -19.8      19.9         0
+P1 2021-23    C 166       -0.46       -2.60        1.94     39.8  -23.2      25.0         0
+P1 2021-23    D 166        2.13       -2.56        6.01     56.0  -30.1      56.3         0
+P2 2024-26    A 305        3.49       -2.30        5.75     49.8  -34.7      51.5         0
+P2 2024-26    B 305        2.42       -1.10        3.27     44.3  -34.7      20.5         0
+P2 2024-26    C 305        3.76       -2.23        4.86     37.0  -34.7      27.4         0
+P2 2024-26    D 305        3.71       -2.17        6.13     50.5  -34.7      54.8         0
+       All    A 471        2.70       -2.38        5.55     52.0  -34.7      50.7         0
+       All    B 471        1.38       -1.11        2.53     44.6  -34.7      20.3         0
+       All    C 471        2.27       -2.30        3.83     38.0  -34.7      26.6         0
+       All    D 471        3.15       -2.50        6.09     52.4  -34.7      55.3         0
+
+Pass rule: beat A by >= 0.5 pts in BOTH periods.
+  B minus A: P1 -1.77, P2 -1.07 -> COSTS MONEY in both periods
+  C minus A: P1 -1.71, P2 +0.27 -> FAIL (no clear value; tested exit A is the better rule)
+  D minus A: P1 +0.88, P2 +0.22 -> FAIL (no clear value; tested exit A is the better rule)
+
+Share of trades where B exited before day 60 for a non-stop reason: 95.1%
+Share of trades extended past day 61 under D: 67.3%
+TEST 2 - idle satellite cash. $10,000 start, each period run fresh.
+
+    Period           Version  CAGR  MaxDD  Avg_in_stocks_pct  End_value
+P1 2021-23 X idle in T-bills  5.04  -14.6               45.8      11213
+P1 2021-23     Y idle in QQQ -1.30  -35.4               45.5       9700
+P1 2021-23  QQQ buy-and-hold  4.01  -35.1                NaN      10959
+P1 2021-23      T-bills only  2.70   -0.1                NaN      10640
+P2 2024-26 X idle in T-bills 28.32  -16.4               68.4      20675
+P2 2024-26     Y idle in QQQ 37.23  -25.6               68.2      25141
+P2 2024-26  QQQ buy-and-hold 19.70  -22.8                NaN      16884
+P2 2024-26      T-bills only  4.24   -0.3                NaN      11285
+  P1 2021-23: Y - X CAGR -6.34 pts/yr; Y drawdown no deeper than QQQ: False
+  P2 2024-26: Y - X CAGR +8.91 pts/yr; Y drawdown no deeper than QQQ: False
+Pass rule: Y beats X by >= 2 pts/yr AND drawdown no deeper than QQQ, BOTH periods -> FAIL
+TEST 3 - buying leaders in CAUTION markets (counted once on entering the group).
+
+                      Group     Period   N  Avg_excess60  Med_excess60  Avg_return60  Beat_QQQ_pct  StopTrade_avg
+ G1 system leaders, CAUTION P1 2021-23 113         -1.48          0.02         -1.32          50.4          -2.15
+ G1 system leaders, CAUTION P2 2024-26  39         -6.16        -11.38         10.73          28.2          10.21
+G2 rising vs falling market P1 2021-23  98         -2.24         -0.85         -4.30          46.9          -4.41
+G2 rising vs falling market P2 2024-26  44         13.13         -2.86         30.79          47.7          30.52
+  G1 system leaders, CAUTION: FAIL
+  G2 rising vs falling market: FAIL
+CAUTION trading days in the test window: 384 (P1 283, P2 101)
+done in 150s

@@ -1,0 +1,51 @@
+Run 2026-12-02 08:34 ET, 99 tickers, data to 2026-12-01
+
+TEST 1 - exits (BUY new entries). ex = avg excess vs QQQ per trade, points.
+
+    Period Exit   N  Avg_excess  Med_excess  Avg_return  Win_pct  Worst  Avg_days  Censored
+P1 2021-23    A 166        1.25       -2.41        5.18     56.0  -30.1      49.3         0
+P1 2021-23    B 166       -0.52       -1.17        1.18     45.2  -19.8      19.9         0
+P1 2021-23    C 166       -0.46       -2.60        1.94     39.8  -23.2      25.0         0
+P1 2021-23    D 166        2.13       -2.56        6.01     56.0  -30.1      56.3         0
+P2 2024-26    A 305        3.49       -2.30        5.75     49.8  -34.7      51.5         0
+P2 2024-26    B 305        2.42       -1.10        3.27     44.3  -34.7      20.5         0
+P2 2024-26    C 305        3.76       -2.23        4.86     37.0  -34.7      27.4         0
+P2 2024-26    D 305        3.71       -2.17        6.13     50.5  -34.7      54.8         0
+       All    A 471        2.70       -2.38        5.55     52.0  -34.7      50.7         0
+       All    B 471        1.38       -1.11        2.53     44.6  -34.7      20.3         0
+       All    C 471        2.27       -2.30        3.83     38.0  -34.7      26.6         0
+       All    D 471        3.15       -2.50        6.09     52.4  -34.7      55.3         0
+
+Pass rule: beat A by >= 0.5 pts in BOTH periods.
+  B minus A: P1 -1.77, P2 -1.07 -> COSTS MONEY in both periods
+  C minus A: P1 -1.71, P2 +0.27 -> FAIL (no clear value; tested exit A is the better rule)
+  D minus A: P1 +0.88, P2 +0.22 -> FAIL (no clear value; tested exit A is the better rule)
+
+Share of trades where B exited before day 60 for a non-stop reason: 95.1%
+Share of trades extended past day 61 under D: 67.3%
+
+TEST 2 - idle satellite cash. $10,000 start, each period run fresh.
+
+    Period           Version  CAGR  MaxDD  Avg_in_stocks_pct  End_value
+P1 2021-23 X idle in T-bills  5.04  -14.6               45.8      11213
+P1 2021-23     Y idle in QQQ -1.30  -35.4               45.5       9700
+P1 2021-23  QQQ buy-and-hold  4.01  -35.1                NaN      10959
+P1 2021-23      T-bills only  2.70   -0.1                NaN      10640
+P2 2024-26 X idle in T-bills 28.32  -16.4               68.4      20675
+P2 2024-26     Y idle in QQQ 37.23  -25.6               68.2      25141
+P2 2024-26  QQQ buy-and-hold 19.70  -22.8                NaN      16884
+P2 2024-26      T-bills only  4.24   -0.3                NaN      11285
+  P1 2021-23: Y - X CAGR -6.34 pts/yr; Y drawdown no deeper than QQQ: False
+  P2 2024-26: Y - X CAGR +8.91 pts/yr; Y drawdown no deeper than QQQ: False
+Pass rule: Y beats X by >= 2 pts/yr AND drawdown no deeper than QQQ, BOTH periods -> FAIL
+
+TEST 3 - buying leaders in CAUTION markets (counted once on entering the group).
+
+                      Group     Period   N  Avg_excess60  Med_excess60  Avg_return60  Beat_QQQ_pct  StopTrade_avg
+ G1 system leaders, CAUTION P1 2021-23 113         -1.48          0.02         -1.32          50.4          -2.15
+ G1 system leaders, CAUTION P2 2024-26  39         -6.16        -11.38         10.73          28.2          10.21
+G2 rising vs falling market P1 2021-23  98         -2.24         -0.85         -4.30          46.9          -4.41
+G2 rising vs falling market P2 2024-26  44         13.13         -2.86         30.79          47.7          30.52
+  G1 system leaders, CAUTION: FAIL
+  G2 rising vs falling market: FAIL
+CAUTION trading days in the test window: 384 (P1 283, P2 101)
