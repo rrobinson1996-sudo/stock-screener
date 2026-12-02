@@ -14,13 +14,15 @@ a "Paper" one for pretend money, or any others you add. Columns:
 A row with an exit is a closed trade: it is kept for the record, marked CLOSED,
 and compared with QQQ over the same days. Open rows get exactly one action:
   1. Stop hit            -> SELL
-  2. Health broken       -> SELL
-  3. Earnings in 7 days  -> HOLD THROUGH (gain covers stop distance) or SELL BEFORE EARNINGS
-  4. Red flag VETO?      -> HOLD (health strong) or SELL (health fading)
-  5. 60-day review       -> EXTEND 60 DAYS (strong) or SELL (fading)
-  6. Target met          -> HOLD (stop unchanged)
-  7. Fresh BUY again     -> ADD (OPTIONAL), within the 1% risk budget
-  8. Otherwise           -> No action, with a status line
+  2. Day 60 reached      -> SELL at the next open
+  3. Target met          -> HOLD (stop unchanged)
+  4. Fresh BUY again     -> ADD (OPTIONAL), within the 1% risk budget
+  5. Otherwise           -> No action, with a status line
+Only the two tested exits (the fixed 5xATR stop and the 60-day hold) can say SELL.
+Health, earnings dates and red flags are shown in the status line for information.
+Replaying the old extra exits (health broken, sell before earnings, extend past day 60)
+on the 2021-26 BUY trades lost 1.8 and 1.1 points per trade vs QQQ in 2021-23 and
+2024-26 (research/gap_tests.py, Dec 2026), so they were removed.
 Leave Entry price blank to buy at the open: the system fills it from the open on the
 Entry date (WAITING until that day has traded). Likewise, an Exit date with a blank Exit
 price means "sell at the open": SELLING until that day has traded, then CLOSED.
@@ -246,46 +248,34 @@ def assess(p, chk, df, today):
     if health == "Unknown":
         return out("CHECK", "The system couldn't evaluate this ticker today (not enough history or bad data). "
                             "Check it manually; your stop still applies.")
-    # 2. health broken
+    notes = []                       # information only: these never change the action
     if health == "Broken":
-        return out("SELL", f"Leadership has faded: {_broken_reason(chk)}. Gain {gain:+.1%}.")
-    # 3. earnings within 7 days
+        notes.append("leadership faded (info only, not an exit rule)")
     ne = chk.get("NextEarn") if chk is not None else None
     if ne:
         until = (pd.Timestamp(ne) - pd.Timestamp(today).normalize()).days
         if 0 <= until <= 7:
-            if gain >= risk:
-                return out("HOLD THROUGH EARNINGS",
-                           f"Reports {ne}. Your {gain:+.1%} gain is at least the {risk:.1%} stop distance, "
-                           "so a bad gap is cushioned. Stop stays where it is.")
-            return out("SELL BEFORE EARNINGS",
-                       f"Reports {ne}. Your {gain:+.1%} gain is less than the {risk:.1%} stop distance, "
-                       "so a bad gap could cost more than you planned to risk.")
-    # 4. red flag
+            notes.append(f"reports {ne}, hold through (stop stays)")
     if chk is not None and chk.get("News") == "VETO?":
-        if health == "Strong":
-            return out("HOLD", f"Red flag ({flags}), but health is still strong (score {score:.0f}). "
-                               "Keep the stop where it is and read the flagged headlines in the report.")
-        return out("SELL", f"Red flag ({flags}) and fading health (score {score:.0f}).")
-    # 5. 60-day review
-    if days >= HOLD_DAYS:
-        if health == "Strong":
-            return out("EXTEND 60 DAYS", f"Day {days} review: still qualifies as a leader (score {score:.0f}). "
-                                         f"Keep the stop at ${p['stop']:,.2f}. Gain {gain:+.1%}.")
-        return out("SELL", f"Day {days} review: health is fading (score {score:.0f}, below the 60 needed to "
-                           f"qualify). Gain {gain:+.1%}.")
-    # 6. target met
+        notes.append(f"red flag: {flags}")
+    note = (" · " + " · ".join(notes)) if notes else ""
+    # 2. day 60: the backtest exits at the close of its 60th trading day (counting the
+    # entry day), so the check after that close says sell at the next open
+    if days + 1 >= HOLD_DAYS:
+        return out("SELL", f"Day {days + 1} of {HOLD_DAYS}: the tested hold is over. Sell at the next open. "
+                           f"Gain {gain:+.1%}.{note}")
+    # 3. target met
     tgt = chk.get("Objective") if chk is not None else None
     if tgt and not pd.isna(tgt) and close >= float(tgt):
         return out("HOLD", f"Target ${float(tgt):,.2f} reached ({gain:+.1%}). Winners carry the results, so "
-                           f"keep holding; the stop stays at ${p['stop']:,.2f}.")
-    # 7. fresh BUY again
+                           f"keep holding; the stop stays at ${p['stop']:,.2f}.{note}")
+    # 4. fresh BUY again
     if chk is not None and chk.get("Tier") == "BUY" and days >= 20:
         return out("ADD (OPTIONAL)", f"Fresh BUY again (score {score:.0f}). Add only if the extra shares keep "
                                      "total risk to your stop within 1% of the account.")
-    # 8. all good
+    # 5. all good
     return out("No action", f"Day {days} of {HOLD_DAYS} · {gain:+.1%} · {above:.0%} above the stop · "
-                            f"health {health.lower()}.")
+                            f"health {health.lower()}.{note}")
 
 
 def closed_result(p, df, qqq):
@@ -314,8 +304,7 @@ def summary_line(results, label="Positions"):
     return f"{label}: " + " · ".join(bits)
 
 
-ORDER = ["SELL", "SELL BEFORE EARNINGS", "CHECK", "FIX ROW", "HOLD THROUGH EARNINGS", "EXTEND 60 DAYS",
-         "HOLD", "ADD (OPTIONAL)", "SELLING", "WAITING"]
+ORDER = ["SELL", "CHECK", "FIX ROW", "HOLD", "ADD (OPTIONAL)", "SELLING", "WAITING"]
 
 
 def update_today(sh, every, lines):
