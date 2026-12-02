@@ -261,20 +261,17 @@ The <b>"What it needs to become a BUY"</b> column spells it out in plain English
 <p><b>The System Fills In</b> (gray headers): Last close, Days held, Health, Action, Why, Updated, and <b>QQQ same period</b> (what QQQ did from your entry to your exit, or to today). Formulas add Gain %, Value, $ at risk to stop, Trade return and <b>vs QQQ</b> (the trade's return minus QQQ's).</p>
 <p><b>Cash Tab:</b> one line per money movement: Date, Account (the tab's name), Type (Deposit, Withdrawal or Interest) and Amount. Your first line for each account is the Deposit you funded it with; add each monthly deposit and the interest from your statement. The system fills in what the same money would be worth if each deposit had bought QQQ that day.</p>
 <p><b>Compare Tab:</b> for each account, money put in, cash on hand (deposits plus interest, minus buys, plus sells), open value, account value, gain and return, then the key test: <b>Ahead of QQQ</b>, account value minus what the same deposits would be worth in QQQ. Below that: closed trades, win rate, average trade return and average vs QQQ per trade.</p>
-<p><b>Health:</b> <b>Strong</b> = it would still qualify as a BUY (ignoring the market regime) · <b>Fading</b> = still in trend but scoring under 60 · <b>Broken</b> = the uptrend broke or its relative-strength chart vs QQQ flipped to SELL.</p>
+<p><b>Health</b> (information only, never a sell signal): <b>Strong</b> = it would still qualify as a BUY (ignoring the market regime) · <b>Fading</b> = still in trend but scoring under 60 · <b>Broken</b> = the uptrend broke or its relative-strength chart vs QQQ flipped to SELL.</p>
 <p><b>One Action per Position</b>, checked in this order:</p>
 <div class="scroll"><table class="wrap"><thead><tr><th>Check</th><th>Action</th></tr></thead><tbody>
 <tr><td class="tk">Stop hit</td><td>SELL at the next open (if your stop order already filled, enter the Exit date and Exit price)</td></tr>
-<tr><td class="tk">Health broken</td><td>SELL: leadership has faded</td></tr>
-<tr><td class="tk">Earnings within 7 days</td><td>HOLD THROUGH EARNINGS if your gain is at least your stop distance; otherwise SELL BEFORE EARNINGS</td></tr>
-<tr><td class="tk">Red flag VETO?</td><td>HOLD (stop unchanged) if health is strong; SELL if fading</td></tr>
-<tr><td class="tk">60-day review</td><td>EXTEND 60 DAYS if strong; SELL if fading</td></tr>
+<tr><td class="tk">Day 60 reached</td><td>SELL at the next open: the tested hold is over</td></tr>
 <tr><td class="tk">Target met</td><td>HOLD, stop unchanged: winners carry the results</td></tr>
 <tr><td class="tk">Fresh BUY again</td><td>ADD (OPTIONAL), only within the 1% risk budget</td></tr>
 <tr><td class="tk">Everything else</td><td>No action, with a status line (day count, gain, distance to stop)</td></tr>
 </tbody></table></div>
 <p class="small" style="margin-top:8px">The notification has one line per account, e.g. "Real account: 2 OK" (the Positions tab) and "Paper account: SELL NVDA". A row missing its entry date, price or stop, or with only half an exit, shows FIX ROW. Any SELL in a real account puts the ticker at the front of the notification title at top priority. Closed rows show CLOSED with the trade's result vs QQQ.</p>
-<p class="small muted">The stop and 60-day hold are backtested; the earnings, red-flag and 60-day extension rules are judgment calls, not yet tested on their own.</p>
+<p class="small muted">Only the two tested exits can say SELL: the fixed stop and the 60-day hold. Health, an upcoming earnings date and a red flag still show in the Why column, for information only. Until Dec 2026 the check also sold when health broke, before earnings and on a fading day-60 review, and extended strong positions past day 60. Replayed on the 2021&ndash;26 BUY trades, that set earned 1.8 points less per trade vs QQQ in 2021&ndash;23 and 1.1 less in 2024&ndash;26, so it was removed (see section 15).</p>
 </div>
 
 <h2 id="colab">12. Using Colab</h2>
@@ -352,6 +349,7 @@ out = check_stocks(TICKERS)</pre>
 <li><b>Room-to-target gate added; upside ranking rejected:</b> "target already met" was the one upside finding that held in both periods, and blocking those BUYs improved every result measure (see section 14). Ranking by % upside mostly favored volatile stocks and would add noise, so the Upside % column was removed.</li>
 <li><b>Keep the full system, not a simpler P&amp;F-only version:</b> tested head to head, the extra gates and scoring added about 2.5 points per trade over QQQ compared with the best simple P&amp;F rule.</li>
 <li><b>Keep the stop fixed:</b> raising stops as a stock climbs (ATR trail, breakeven, P&amp;F trail) was tested and lost to leaving the stop alone. Set it at entry and don&#39;t move it, up or down.</li>
+<li><b>Live exits match the tested exits (Dec 2026):</b> the positions check used to sell when health broke (a close under the 50-day or an RS P&amp;F sell), before earnings, and after a fading day-60 review, and it extended strong positions past day 60. None of that was in the backtest. Replayed on the same 471 BUY trades, the set lost 1.8 points per trade vs QQQ in 2021&ndash;23 and 1.1 in 2024&ndash;26; the health exit alone showed no value, and the extension alone was slightly positive but under the pass bar. Now only the stop and day 60 say SELL. Test: research/gap_tests.py on the research/gap-tests branch.</li>
 <li><b>Screener trades in a Roth:</b> 60-day holds would be taxed as income in a regular account. Giving up the loss deduction is worth it, because the deduction only returns about a quarter of a net loss while the Roth keeps all of every gain (section 3).</li>
 <li><b>Fund rotation tested and dropped (Nov 2026):</b> holding the top 2, 3 or 5 funds by 12-month momentum (above their 200-day, rebalanced monthly) failed the pass rule set in advance. Nothing came close to QQQ in 2018&ndash;21 (QQQ +27%/yr). In 2022&ndash;26 the rotations beat QQQ, but with similar drawdowns. An SPY regime gate made every version worse. Funds stay as context and as the core.</li>
 <li><b>Crypto:</b> only BTC/ETH have a reasonable case, as a small slice. Altcoins fail the volatility gate and are mostly gambling.</li>
