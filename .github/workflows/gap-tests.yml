@@ -1,0 +1,33 @@
+name: Gap tests (research only)
+
+on:
+  push:
+    branches: [research/gap-tests]
+    paths: [research/gap_tests.py, .github/workflows/gap-tests.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run gap tests
+        run: python research/gap_tests.py 2>&1 | tee research/out_log.txt
+      - name: Save results to the branch
+        run: |
+          mkdir -p research/out && mv research/out_log.txt research/out/log.txt
+          rm -f backtest_signals.csv
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add research/out
+          git commit -m "Gap test results [skip ci]" || echo "nothing to commit"
+          git push
