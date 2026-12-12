@@ -97,7 +97,7 @@ def fmt(v, kind=None):
     return str(v)
 
 
-BADGE = {"NEW": "good", "BUY": "good", "CLEAN": "good", "RISK-ON": "good", "REVIEW": "warn", "NO": "muted",
+BADGE = {"NEW": "muted", "BUY": "good", "CLEAN": "good", "RISK-ON": "good", "REVIEW": "warn", "NO": "muted",
          "WATCH": "warn", "VETO?": "bad", "CAUTION": "bad", "NO DATA": "muted"}
 
 
