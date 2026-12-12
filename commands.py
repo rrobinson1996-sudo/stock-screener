@@ -121,8 +121,29 @@ def read_watchlist(path=WATCHLIST):
     return header, list(dict.fromkeys(tickers))
 
 
+def read_added(path=WATCHLIST):
+    """Added dates kept as '# added YYYY-MM-DD' after each ticker."""
+    out = {}
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            m = re.search(r"#\s*added\s+(\d{4}-\d{2}-\d{2})", line)
+            for t in re.split(r"[,\s]+", line.split("#")[0]):
+                if t and m:
+                    out[t.upper()] = m.group(1)
+    return out
+
+
+def today_ct():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    return datetime.now(ZoneInfo("America/Chicago")).date().isoformat()
+
+
 def write_watchlist(header, tickers, path=WATCHLIST):
-    path.write_text("\n".join(header + tickers) + "\n", encoding="utf-8")
+    """One ticker per line with the date it was added (kept from before, today for new ones)."""
+    added = read_added(path)
+    lines = [f"{t:<8}# added {added.get(t) or today_ct()}" for t in tickers]
+    path.write_text("\n".join(header + lines) + "\n", encoding="utf-8")
 
 
 FUND_HEADER = ["# Your funds - scored every day against SPY in the report's Funds section.",

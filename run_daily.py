@@ -162,6 +162,17 @@ def headline_list(r):
     return f"<ul>{items}</ul>" if items else ""
 
 
+def _dates_line(r):
+    def wk(n):
+        return f"{n} wk" if n in ("<1", "1") else f"{n} wks"
+    bits = []
+    if r.get("Added"):
+        bits.append(f"On your watchlist {wk(r['Added'])}")
+    if r.get("Tier") == "WATCH" and r.get("Since"):
+        bits.append(f"WATCH {wk(r['Since'])}")
+    return f'<div class="small muted">{esc(" · ".join(bits))}</div>' if bits else ""
+
+
 def watchlist_cards(mine):
     if mine is None:
         return ('<p class="empty">No watchlist yet. Add tickers to <b>watchlist.txt</b> in the repo '
@@ -179,6 +190,7 @@ def watchlist_cards(mine):
             f'<div class="small muted">Score {fmt(r.get("Score"), "int")} · close {fmt(r.get("Close"), "money")} · '
             f'stop {fmt(r.get("Stop"), "money")} ({fmt(r.get("RiskPct"), "pct")}) · '
             f'next earnings {esc(r.get("NextEarn") or "n/a")}</div>'
+            + _dates_line(r) +
             f'<div class="small" style="margin-top:6px">{esc(r["Verdict"])}</div>'
             + (f'<div class="small muted" style="margin-top:4px">Red flags: {esc(flags)}</div>' if flags else "")
             + headline_list(r) + "</div>")
@@ -264,7 +276,7 @@ def build_html(stocks, funds, notes, recent_links, cheat_href="cheatsheet.html",
                 ("Close", "Close", "money"), ("Stop", "Stop", "money"), ("RiskPct", "Risk", "pct"),
                 ("Objective", "Target", "money"),
                 ("NextEarn", "Next earnings", None), ("Wyckoff", "Wyckoff", None)]
-    watch_cols = [("Ticker", "Ticker", "ticker"), ("Score", "Score", "int"), ("Needs", "What it needs to become a BUY", "need"),
+    watch_cols = [("Ticker", "Ticker", "ticker"), ("Since", "Weeks on watch", None), ("Score", "Score", "int"), ("Needs", "What it needs to become a BUY", "need"),
                   ("News", "Red flags", "badge"), ("Close", "Close", "money"), ("RS", "RS P&F", None),
                   ("MomPct", "Mom rank", "int"), ("OffHigh", "Off high", "pct"), ("Wyckoff", "Wyckoff", None)]
     fund_cols = [("Ticker", "Fund", "ticker"), ("Yours", "", None), ("Tier", "Tier", "badge"), ("Score", "Score", "int"),
@@ -299,7 +311,7 @@ def build_html(stocks, funds, notes, recent_links, cheat_href="cheatsheet.html",
 {buy_html}
 
 <h2>Watch list</h2>
-<p class="muted small">On deck, not buys. The "What it needs" column says what each one is still missing.</p>
+<p class="muted small">On deck, not buys. "Weeks on watch" counts its current streak on the list (it says nothing about whether it will become a BUY); "What it needs" says what it is still missing.</p>
 {table(watch, watch_cols)}
 
 <h2>Your watchlist</h2>
@@ -800,6 +812,51 @@ def read_watchlist(path="watchlist.txt"):
     return list(dict.fromkeys(t.upper() for t in out))
 
 
+WATCH_SINCE = DATA / "watch_since.json"
+
+
+def update_watch_since(stocks, mine, asof):
+    """Date each stock entered WATCH (start of its current WATCH streak). Saved between runs."""
+    try:
+        st = json.loads(WATCH_SINCE.read_text())
+    except Exception:
+        st = {}
+    old, start = st.get("since", {}), st.get("history_start", asof)
+    now = set()
+    for df in (stocks, mine):
+        if df is not None and "Tier" in df:
+            now |= set(df.loc[df["Tier"] == "WATCH", "Ticker"])
+    since = {t: old.get(t, asof) for t in sorted(now)}
+    DATA.mkdir(parents=True, exist_ok=True)
+    WATCH_SINCE.write_text(json.dumps(dict(history_start=start, since=since), indent=1, sort_keys=True))
+    return since, start
+
+
+def weeks_since(d, asof, start=None):
+    """Whole weeks from date d to asof: '<1', '3', or '4+' when d is the first day on record."""
+    try:
+        w = (pd.Timestamp(asof) - pd.Timestamp(d)).days // 7
+    except Exception:
+        return ""
+    if start and str(d) == str(start):
+        return f"{w}+"
+    return "<1" if w < 1 else str(w)
+
+
+def read_added(path="watchlist.txt"):
+    """Added dates kept as '# added YYYY-MM-DD' after each ticker in watchlist.txt."""
+    p = Path(path)
+    out = {}
+    if not p.exists():
+        return out
+    for line in p.read_text(encoding="utf-8").splitlines():
+        m = re.search(r"#\s*added\s+(\d{4}-\d{2}-\d{2})", line)
+        for t in re.split(r"[,\s]+", line.split("#")[0]):
+            if t and m:
+                out[t.upper()] = m.group(1)
+    return out
+
+
 def add_my_funds(funds, fdata, notes):
     """Mark your funds (funds_watchlist.txt) and score any that aren't on the standard list.
     Momentum is ranked against the standard fund list, so scores stay comparable."""
@@ -876,6 +933,13 @@ def main():
 
     past = sorted(REPORTS.glob("*.html"), reverse=True)
     names = sorted({p.stem for p in past} | {asof}, reverse=True)[:15]
+    since, start = update_watch_since(stocks, mine, asof)
+    added = read_added()
+    stocks["Since"] = stocks["Ticker"].map(lambda t: weeks_since(since[t], asof, start) if t in since else "")
+    if mine is not None:
+        mine = mine.copy()
+        mine["Since"] = mine["Ticker"].map(lambda t: weeks_since(since[t], asof, start) if t in since else "")
+        mine["Added"] = mine["Ticker"].map(lambda t: weeks_since(added[t], asof) if t in added else "")
     page = build_html(stocks, funds, notes, [(n, f"reports/{n}.html") for n in names], mine=mine)
     (DOCS / "index.html").write_text(page, encoding="utf-8")
     scores = all_scores(stocks, mine, funds)

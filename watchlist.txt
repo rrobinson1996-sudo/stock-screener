@@ -1,9 +1,9 @@
 # Your watchlist - checked every day by the screener.
 # One ticker per line (or comma-separated). Anything after # is ignored.
 # Works for any US stock, not just the NASDAQ-100.
-MANH
-BE
-SNOW
-TOST
-GEV
-AWK
+MANH    # added 2026-11-10
+BE      # added 2026-11-10
+SNOW    # added 2026-11-10
+TOST    # added 2026-11-10
+GEV     # added 2026-11-10
+AWK     # added 2026-12-09
