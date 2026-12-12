@@ -97,7 +97,7 @@ def fmt(v, kind=None):
     return str(v)
 
 
-BADGE = {"BUY": "good", "CLEAN": "good", "RISK-ON": "good", "REVIEW": "warn", "NO": "muted",
+BADGE = {"NEW": "good", "BUY": "good", "CLEAN": "good", "RISK-ON": "good", "REVIEW": "warn", "NO": "muted",
          "WATCH": "warn", "VETO?": "bad", "CAUTION": "bad", "NO DATA": "muted"}
 
 
@@ -117,7 +117,9 @@ def table(df, cols):
         cells = []
         for c, _, kind in cols:
             v = r.get(c)
-            if kind == "badge":
+            if kind == "badge_new":
+                cells.append(f'<td>{badge("NEW") if v == "NEW" else esc(v if isinstance(v, str) else "")}</td>')
+            elif kind == "badge":
                 cells.append(f"<td>{badge(v)}</td>")
             elif kind == "need":
                 cells.append(f'<td class="need">{esc(v)}</td>')
@@ -164,12 +166,12 @@ def headline_list(r):
 
 def _dates_line(r):
     def wk(n):
-        return f"{n} wk" if n in ("<1", "1") else f"{n} wks"
+        return "1 wk" if n == "1" else f"{n} wks"
     bits = []
     if r.get("Added"):
-        bits.append(f"On your watchlist {wk(r['Added'])}")
+        bits.append("NEW on your watchlist" if r["Added"] == "NEW" else f"On your watchlist {wk(r['Added'])}")
     if r.get("Tier") == "WATCH" and r.get("Since"):
-        bits.append(f"WATCH {wk(r['Since'])}")
+        bits.append("NEW on WATCH" if r["Since"] == "NEW" else f"WATCH {wk(r['Since'])}")
     return f'<div class="small muted">{esc(" · ".join(bits))}</div>' if bits else ""
 
 
@@ -276,7 +278,7 @@ def build_html(stocks, funds, notes, recent_links, cheat_href="cheatsheet.html",
                 ("Close", "Close", "money"), ("Stop", "Stop", "money"), ("RiskPct", "Risk", "pct"),
                 ("Objective", "Target", "money"),
                 ("NextEarn", "Next earnings", None), ("Wyckoff", "Wyckoff", None)]
-    watch_cols = [("Ticker", "Ticker", "ticker"), ("Since", "Weeks on watch", None), ("Score", "Score", "int"), ("Needs", "What it needs to become a BUY", "need"),
+    watch_cols = [("Ticker", "Ticker", "ticker"), ("Since", "Weeks on watch", "badge_new"), ("Score", "Score", "int"), ("Needs", "What it needs to become a BUY", "need"),
                   ("News", "Red flags", "badge"), ("Close", "Close", "money"), ("RS", "RS P&F", None),
                   ("MomPct", "Mom rank", "int"), ("OffHigh", "Off high", "pct"), ("Wyckoff", "Wyckoff", None)]
     fund_cols = [("Ticker", "Fund", "ticker"), ("Yours", "", None), ("Tier", "Tier", "badge"), ("Score", "Score", "int"),
@@ -311,7 +313,7 @@ def build_html(stocks, funds, notes, recent_links, cheat_href="cheatsheet.html",
 {buy_html}
 
 <h2>Watch list</h2>
-<p class="muted small">On deck, not buys. "Weeks on watch" counts its current streak on the list (it says nothing about whether it will become a BUY); "What it needs" says what it is still missing.</p>
+<p class="muted small">On deck, not buys. "Weeks on watch" counts its current streak on the list, and NEW marks its first week (neither says whether it will become a BUY); "What it needs" says what it is still missing.</p>
 {table(watch, watch_cols)}
 
 <h2>Your watchlist</h2>
@@ -840,7 +842,7 @@ def weeks_since(d, asof, start=None):
         return ""
     if start and str(d) == str(start):
         return f"{w}+"
-    return "<1" if w < 1 else str(w)
+    return "NEW" if w < 1 else str(w)
 
 
 def read_added(path="watchlist.txt"):
