@@ -330,7 +330,7 @@ def build_html(stocks, funds, notes, recent_links, cheat_href="cheatsheet.html",
 {table(watch, watch_cols)}
 
 <h2>Your watchlist</h2>
-<p class="muted small">Tickers from watchlist.txt, run through the same gates, score and red-flag check. Sorted A<p class="muted small">Tickers from watchlist.txt, run through the same gates, score and red-flag check.</p>ndash;Z; tap a button to re-sort.</p>
+<p class="muted small">Tickers from watchlist.txt, run through the same gates, score and red-flag check. Sorted A&ndash;Z; tap a button to re-sort.</p>
 {watchlist_cards(mine)}
 
 <h2>Red-flag check</h2>
