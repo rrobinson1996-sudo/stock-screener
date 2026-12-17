@@ -181,13 +181,16 @@ def watchlist_cards(mine):
                 '(one per line) and they will be checked every day.</p>')
     out = []
     for _, r in mine.iterrows():
+        sc = r.get("Score")
+        data = (f' data-t="{esc(r["Ticker"])}" data-added="{esc(r.get("AddedDate") or "")}"'
+                f' data-score="{"" if sc is None or pd.isna(sc) else round(float(sc), 1)}"')
         if r.get("Tier") == "n/a":
-            out.append(f'<div class="card"><div class="row"><a class="tk big" href="chart.html?t={esc(r["Ticker"])}">{esc(r["Ticker"])}</a>'
+            out.append(f'<div class="card wl"{data}><div class="row"><a class="tk big" href="chart.html?t={esc(r["Ticker"])}">{esc(r["Ticker"])}</a>'
                        f'{badge("NO DATA")}</div><div class="small">{esc(r["Verdict"])}</div></div>')
             continue
         flags = r.get("NewsFlags") if isinstance(r.get("NewsFlags"), str) else ""
         out.append(
-            f'<div class="card"><div class="row"><a class="tk big" href="chart.html?t={esc(r["Ticker"])}">{esc(r["Ticker"])}</a>'
+            f'<div class="card wl"{data}><div class="row"><a class="tk big" href="chart.html?t={esc(r["Ticker"])}">{esc(r["Ticker"])}</a>'
             f'<span>{badge(r["Tier"])} {badge(r.get("News"))}</span></div>'
             f'<div class="small muted">Score {fmt(r.get("Score"), "int")} · close {fmt(r.get("Close"), "money")} · '
             f'stop {fmt(r.get("Stop"), "money")} ({fmt(r.get("RiskPct"), "pct")}) · '
@@ -196,7 +199,15 @@ def watchlist_cards(mine):
             f'<div class="small" style="margin-top:6px">{esc(r["Verdict"])}</div>'
             + (f'<div class="small muted" style="margin-top:4px">Red flags: {esc(flags)}</div>' if flags else "")
             + headline_list(r) + "</div>")
-    return "".join(out)
+    bar = ('<div class="filters small" id="wlsort">Sort: <button data-s="t" class="on">A&ndash;Z</button>'
+           '<button data-s="added">Newest added</button><button data-s="score">Score</button></div>')
+    js = ("<script>(function(){var box=document.getElementById('wlbox'),bar=document.getElementById('wlsort');"
+          "if(!box||!bar)return;bar.addEventListener('click',function(e){var k=e.target.dataset.s;if(!k)return;"
+          "[].forEach.call(bar.querySelectorAll('button'),function(b){b.classList.toggle('on',b===e.target)});"
+          "var c=[].slice.call(box.children);c.sort(function(a,b){var x=a.dataset[k]||'',y=b.dataset[k]||'';"
+          "if(k==='t')return x<y?-1:x>y?1:0;if(k==='score')return (parseFloat(y)||-1)-(parseFloat(x)||-1);"
+          "return y<x?-1:y>x?1:0});c.forEach(function(n){box.appendChild(n)})})})();</script>")
+    return bar + '<div id="wlbox">' + "".join(out) + "</div>" + js
 
 
 CSS = """
@@ -211,7 +222,9 @@ h1{font-size:22px;margin:4px 0 2px}h2{font-size:17px;margin:26px 0 8px}
 .muted{color:var(--muted)}.small{font-size:13px}
 .status{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
-.status .card{margin:0}.label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.status .card{margin:0}.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}
+.filters button{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:5px 12px;font-size:13px}
+.filters button.on{background:var(--fg);color:var(--bg)}.label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .value{font-size:18px;font-weight:600;margin-top:4px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
@@ -317,7 +330,7 @@ def build_html(stocks, funds, notes, recent_links, cheat_href="cheatsheet.html",
 {table(watch, watch_cols)}
 
 <h2>Your watchlist</h2>
-<p class="muted small">Tickers from watchlist.txt, run through the same gates, score and red-flag check.</p>
+<p class="muted small">Tickers from watchlist.txt, run through the same gates, score and red-flag check. Sorted A<p class="muted small">Tickers from watchlist.txt, run through the same gates, score and red-flag check.</p>ndash;Z; tap a button to re-sort.</p>
 {watchlist_cards(mine)}
 
 <h2>Red-flag check</h2>
@@ -574,8 +587,8 @@ function svg(ch,marks){
  // a line more than 15 boxes past the columns would squash the chart: pin it to the edge with an arrow instead of dropping it
  const far=marks.filter(m=>m.lvl<lo-15||m.lvl>hi+15);marks=marks.filter(m=>far.indexOf(m)<0);
  marks.forEach(m=>{lo=Math.min(lo,m.lvl);hi=Math.max(hi,m.lvl);});lo-=3;hi+=3;
- far.forEach(m=>{const up=m.lvl>hi;marks.push(Object.assign({},m,{lvl:up?hi:lo,label:`${m.label} ${up?'\u2191':'\u2193'} $${fmtP(m.price)}`}));});
- const n=hi-lo+1,gw=cols.length*C,W=L+gw+(far.length?100:58),H=T+n*C+B;
+ far.forEach(m=>{const up=m.lvl>hi;marks.push(Object.assign({},m,{lvl:up?hi:lo,label:m.label+(up?' \u2191':' \u2193')}));});
+ const n=hi-lo+1,gw=cols.length*C,W=L+gw+112,H=T+n*C+B;
  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
  for(let r=0;r<=n;r++){const y=T+r*C;s+=`<line x1="${L}" y1="${y}" x2="${L+gw}" y2="${y}" class="g"/>`;}
  for(let i=0;i<=cols.length;i++){const x=L+i*C;s+=`<line x1="${x}" y1="${T}" x2="${x}" y2="${T+n*C}" class="g"/>`;}
@@ -600,10 +613,6 @@ function svg(ch,marks){
   s+=`<line x1="${L}" y1="${y}" x2="${L+gw+3}" y2="${y}" class="m ${m.cls}"/><text x="${L+gw+6}" y="${y+3}" class="ml ${m.cls}">${m.label}</text>`;});
  return s+'</svg>';
 }
-function tgtLine(s){const c=s.close,p=v=>'$'+fmtP(v),pct=v=>{const x=Math.round((v/c-1)*100);return (x>0?'+':'')+x+'%';},a=[];
- if(s.target)a.push(s.target>c?`Target ${p(s.target)} (${pct(s.target)} from here)`:`Target ${p(s.target)} (already reached)`);
- if(s.px.down&&s.px.down<c)a.push(`Down tgt ${p(s.px.down)} (${pct(s.px.down)} from here)`);
- return a.length?`<div class="small muted">${a.join(' \u00b7 ')} \u00b7 measured move, learning only</div>`:'';}
 function colWord(ch){const c=ch.cols[ch.cols.length-1];return c[0]?'X column (rising)':'O column (falling)';}
 function sigWord(ch){return ch.signal?`${ch.signal}${ch.bars_ago!=null?`, ${ch.bars_ago} trading day${ch.bars_ago==1?'':'s'} ago`:''}`:'none yet';}
 function badge(t){const m={BUY:'good',CLEAN:'good',WATCH:'warn',REVIEW:'warn','VETO?':'bad'};return t?`<span class="badge ${m[t]||'muted'}">${t}</span>`:'';}
@@ -613,8 +622,9 @@ function show(d){
  document.title=tk+' P&F';
  let h=`<div class="card"><div class="row"><span class="tk big" style="font-size:22px">${tk}</span><span>${badge(s.tier)} ${badge(s.flags)} <b style="font-size:18px;margin-left:4px">${s.score!=null?Math.round(s.score):''}</b></span></div>
  <div class="small muted">${s.src} · close $${s.close} · as of ${d.asof}</div><div class="small" style="margin-top:6px">${s.reason||''}</div></div>`;
- if(s.px){const mk=[{price:s.close,label:'Now',cls:'now'}];if(s.stop)mk.push({price:s.stop,label:'Stop',cls:'stop'});if(s.target&&s.target>s.close)mk.push({price:s.target,label:'Target',cls:'tgt'});if(s.px.down&&s.px.down<s.close)mk.push({price:s.px.down,label:'Down tgt',cls:'dtgt'});
-  h+=`<h2>Price chart</h2><div class="small muted">${colWord(s.px)} · last signal: ${sigWord(s.px)} · box ${(s.px.box*100).toFixed(2)}% (1&times; its average daily range) · ${s.px.rev}-box reversal</div><div class="small pat">${patLine(s.px)}</div>${tgtLine(s)}<div class="scroll ch">${svg(s.px,mk)}</div>${patList(s.px)}`;}
+ if(s.px){const $m=v=>'$'+Number(v).toFixed(2);const mk=[{price:s.close,label:'Now '+$m(s.close),cls:'now'}];if(s.stop)mk.push({price:s.stop,label:'Stop '+$m(s.stop),cls:'stop'});if(s.target&&s.target>s.close)mk.push({price:s.target,label:'Target '+$m(s.target),cls:'tgt'});if(s.px.down&&s.px.down<s.close)mk.push({price:s.px.down,label:'Down tgt '+$m(s.px.down),cls:'dtgt'});
+  const lv=mk.map(m=>`<span class="ml-${m.cls}">${m.label}</span>`).join(' · ')+(s.target&&s.target<=s.close?` · <span class="muted">Target ${$m(s.target)} (already reached)</span>`:'');
+  h+=`<h2>Price chart</h2><div class="small muted">${colWord(s.px)} · last signal: ${sigWord(s.px)} · box ${(s.px.box*100).toFixed(2)}% (1&times; its average daily range) · ${s.px.rev}-box reversal</div><div class="small">Levels: ${lv}</div><div class="small pat">${patLine(s.px)}</div><div class="scroll ch">${svg(s.px,mk)}</div>${patList(s.px)}`;}
  if(s.rs){const bm=s.bench||d.benchmark;h+=`<h2>Relative strength vs ${bm}</h2><div class="small muted">${colWord(s.rs)} · last signal: ${sigWord(s.rs)} · box ${(s.rs.box*100).toFixed(2)}% (1.5&times; the ratio&#39;s average daily move) · rising X's = beating ${bm}</div><div class="small pat">${patLine(s.rs)}</div><div class="scroll ch">${svg(s.rs,[{price:s.rs.last,label:'Now',cls:'now'}])}</div>${patList(s.rs)}`;}
  el.innerHTML=h;document.querySelectorAll('.ch').forEach(x=>x.scrollLeft=x.scrollWidth);
 }
@@ -635,7 +645,7 @@ def build_chart_page():
 .o,.os{{stroke:var(--bad);stroke-width:1.6;fill:none}}.os{{stroke-width:2.6}}
 .ax,.mo,.yr,.ml{{fill:var(--muted);font-size:9px;font-family:-apple-system,Segoe UI,Roboto,sans-serif}}.yr{{font-weight:700}}
 .pt{{font-size:8px;font-weight:700;font-family:-apple-system,Segoe UI,Roboto,sans-serif}}.pt.bull{{fill:var(--good)}}.pt.bear{{fill:var(--bad)}}.pt.info{{fill:var(--muted)}}.pat{{margin:4px 0 6px}}.plist{{margin:8px 0 4px}}.plist summary{{cursor:pointer;color:var(--muted)}}.plist .scroll{{margin-top:6px}}.pt-bull{{color:var(--good)}}.pt-bear{{color:var(--bad)}}.pt-info{{color:var(--muted)}}.m{{stroke-dasharray:3 3;stroke-width:1.2}}.m.now{{stroke:var(--fg)}}.ml.now{{fill:var(--fg)}}
-.m.stop{{stroke:var(--bad)}}.ml.stop{{fill:var(--bad)}}.m.tgt{{stroke:var(--good)}}.ml.tgt{{fill:var(--good)}}.m.dtgt{{stroke:var(--bad);stroke-dasharray:2 3}}.ml.dtgt{{fill:var(--bad)}}
+.m.stop{{stroke:var(--bad)}}.ml.stop{{fill:var(--bad)}}.m.tgt{{stroke:var(--good)}}.ml.tgt{{fill:var(--good)}}.m.dtgt{{stroke:var(--bad);stroke-dasharray:2 3}}.ml.dtgt{{fill:var(--bad)}}.ml-stop,.ml-dtgt{{color:var(--bad)}}.ml-tgt{{color:var(--good)}}.ml-now{{font-weight:600}}
 select{{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:15px;margin:10px 0}}
 </style></head><body><main>
 <div class="row"><h1>P&amp;F Chart</h1><span class="small links"><a href="index.html">Report</a><a href="scores.html">All scores</a></span></div>
@@ -948,6 +958,8 @@ def main():
         mine = mine.copy()
         mine["Since"] = mine["Ticker"].map(lambda t: weeks_since(since[t], asof, start) if t in since else "")
         mine["Added"] = mine["Ticker"].map(lambda t: weeks_since(added[t], asof) if t in added else "")
+        mine["AddedDate"] = mine["Ticker"].map(lambda t: added.get(t, ""))
+        mine = mine.sort_values("Ticker").reset_index(drop=True)      # A-Z by default
     page = build_html(stocks, funds, notes, [(n, f"reports/{n}.html") for n in names], mine=mine)
     (DOCS / "index.html").write_text(page, encoding="utf-8")
     scores = all_scores(stocks, mine, funds)
