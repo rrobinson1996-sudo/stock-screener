@@ -330,7 +330,7 @@ def build_html(stocks, funds, notes, recent_links, cheat_href="cheatsheet.html",
 {table(watch, watch_cols)}
 
 <h2>Your watchlist</h2>
-<p class="muted small">Tickers from watchlist.txt, run through the same gates, score and red-flag check. Sorted A<p class="muted small">Tickers from watchlist.txt, run through the same gates, score and red-flag check.</p>ndash;Z; tap a button to re-sort.</p>
+<p class="muted small">Tickers from watchlist.txt, run through the same gates, score and red-flag check. Sorted A&ndash;Z; tap a button to re-sort.</p>
 {watchlist_cards(mine)}
 
 <h2>Red-flag check</h2>
@@ -583,9 +583,11 @@ function patList(ch){
 function svg(ch,marks){
  const cols=ch.cols,lb=Math.log(1+ch.box);let lo=1e9,hi=-1e9;
  cols.forEach(c=>{lo=Math.min(lo,c[1]);hi=Math.max(hi,c[2]);});
- marks=marks.filter(m=>m.price>0).map(m=>Object.assign({lvl:Math.floor(Math.log(m.price)/lb+1e-9)},m))
-  .filter(m=>m.lvl>=lo-15&&m.lvl<=hi+15);
+ marks=marks.filter(m=>m.price>0).map(m=>Object.assign({lvl:Math.floor(Math.log(m.price)/lb+1e-9)},m));
+ // a line more than 15 boxes past the columns would squash the chart: pin it to the edge with an arrow instead of dropping it
+ const far=marks.filter(m=>m.lvl<lo-15||m.lvl>hi+15);marks=marks.filter(m=>far.indexOf(m)<0);
  marks.forEach(m=>{lo=Math.min(lo,m.lvl);hi=Math.max(hi,m.lvl);});lo-=3;hi+=3;
+ far.forEach(m=>{const up=m.lvl>hi;marks.push(Object.assign({},m,{lvl:up?hi:lo,label:m.label+(up?' \u2191':' \u2193')}));});
  const n=hi-lo+1,gw=cols.length*C,W=L+gw+112,H=T+n*C+B;
  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
  for(let r=0;r<=n;r++){const y=T+r*C;s+=`<line x1="${L}" y1="${y}" x2="${L+gw}" y2="${y}" class="g"/>`;}
@@ -621,7 +623,7 @@ function show(d){
  let h=`<div class="card"><div class="row"><span class="tk big" style="font-size:22px">${tk}</span><span>${badge(s.tier)} ${badge(s.flags)} <b style="font-size:18px;margin-left:4px">${s.score!=null?Math.round(s.score):''}</b></span></div>
  <div class="small muted">${s.src} · close $${s.close} · as of ${d.asof}</div><div class="small" style="margin-top:6px">${s.reason||''}</div></div>`;
  if(s.px){const $m=v=>'$'+Number(v).toFixed(2);const mk=[{price:s.close,label:'Now '+$m(s.close),cls:'now'}];if(s.stop)mk.push({price:s.stop,label:'Stop '+$m(s.stop),cls:'stop'});if(s.target&&s.target>s.close)mk.push({price:s.target,label:'Target '+$m(s.target),cls:'tgt'});if(s.px.down&&s.px.down<s.close)mk.push({price:s.px.down,label:'Down tgt '+$m(s.px.down),cls:'dtgt'});
-  const lv=mk.map(m=>`<span class="ml-${m.cls}">${m.label}</span>`).join(' · ');
+  const lv=mk.map(m=>`<span class="ml-${m.cls}">${m.label}</span>`).join(' · ')+(s.target&&s.target<=s.close?` · <span class="muted">Target ${$m(s.target)} (already reached)</span>`:'');
   h+=`<h2>Price chart</h2><div class="small muted">${colWord(s.px)} · last signal: ${sigWord(s.px)} · box ${(s.px.box*100).toFixed(2)}% (1&times; its average daily range) · ${s.px.rev}-box reversal</div><div class="small">Levels: ${lv}</div><div class="small pat">${patLine(s.px)}</div><div class="scroll ch">${svg(s.px,mk)}</div>${patList(s.px)}`;}
  if(s.rs){const bm=s.bench||d.benchmark;h+=`<h2>Relative strength vs ${bm}</h2><div class="small muted">${colWord(s.rs)} · last signal: ${sigWord(s.rs)} · box ${(s.rs.box*100).toFixed(2)}% (1.5&times; the ratio&#39;s average daily move) · rising X's = beating ${bm}</div><div class="small pat">${patLine(s.rs)}</div><div class="scroll ch">${svg(s.rs,[{price:s.rs.last,label:'Now',cls:'now'}])}</div>${patList(s.rs)}`;}
  el.innerHTML=h;document.querySelectorAll('.ch').forEach(x=>x.scrollLeft=x.scrollWidth);
