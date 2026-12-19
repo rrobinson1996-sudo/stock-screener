@@ -173,7 +173,37 @@ def _from_wikipedia(url):
     raise ValueError("no ~100-row Ticker/Symbol table on page")
 
 
+ROSTER_FILE = "docs/data/nasdaq100.json"   # last good roster, saved after every successful download
+ROSTER_INFO = {}                           # how today's roster was obtained (for the report)
+
+
+def _save_roster(tickers, source):
+    try:
+        import json, os
+        os.makedirs(os.path.dirname(ROSTER_FILE), exist_ok=True)
+        with open(ROSTER_FILE, "w") as f:
+            json.dump(dict(date=datetime.now(ZoneInfo("America/New_York")).date().isoformat(),
+                           source=source, tickers=sorted(tickers)), f, indent=1)
+    except Exception as e:
+        print(f"  couldn't save the roster: {e}")
+
+
+def _saved_roster():
+    try:
+        import json
+        with open(ROSTER_FILE) as f:
+            d = json.load(f)
+        if len(d.get("tickers", [])) >= 90:
+            return d
+    except Exception:
+        pass
+    return None
+
+
 def load_nasdaq100():
+    """NASDAQ-100 roster: live sources (each tried twice), then the last saved roster,
+    and only as a last resort the short fallback list."""
+    import time
     sources = [
         ("Nasdaq.com", _from_nasdaq_api),
         ("Wikipedia", lambda: _from_wikipedia("https://en.wikipedia.org/wiki/Nasdaq-100")),
@@ -181,14 +211,31 @@ def load_nasdaq100():
          lambda: _from_wikipedia("https://en.wikipedia.org/wiki/List_of_Nasdaq-100_companies")),
     ]
     for name, fn in sources:
-        try:
-            tickers = fn()
-            print(f"Loaded {len(tickers)} NASDAQ-100 tickers from {name}.")
-            return tickers
-        except Exception as e:
-            print(f"  {name} failed: {type(e).__name__}: {e}")
+        for attempt in (1, 2):
+            try:
+                tickers = fn()
+                if len(tickers) < 90:
+                    raise ValueError(f"only {len(tickers)} tickers")
+                print(f"Loaded {len(tickers)} NASDAQ-100 tickers from {name}.")
+                _save_roster(tickers, name)
+                ROSTER_INFO.clear()
+                ROSTER_INFO.update(kind="live", source=name, n=len(tickers))
+                return tickers
+            except Exception as e:
+                print(f"  {name} failed (try {attempt}): {type(e).__name__}: {e}")
+                if attempt == 1:
+                    time.sleep(5)
+    saved = _saved_roster()
+    if saved:
+        print(f"*** Live roster sources failed. Using the saved roster from {saved['date']} "
+              f"({len(saved['tickers'])} tickers). ***")
+        ROSTER_INFO.clear()
+        ROSTER_INFO.update(kind="saved", date=saved["date"], n=len(saved["tickers"]))
+        return list(saved["tickers"])
     print(f"*** All roster sources failed. Using fallback list of {len(FALLBACK_TICKERS)} "
           f"mega-caps. Momentum ranks and backtest results will NOT reflect the full index. ***")
+    ROSTER_INFO.clear()
+    ROSTER_INFO.update(kind="fallback", n=len(FALLBACK_TICKERS))
     return list(FALLBACK_TICKERS)
 
 

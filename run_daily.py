@@ -901,7 +901,12 @@ def main():
     cfg = dict(S.CONFIG)
 
     tickers = S.load_nasdaq100()
-    if len(tickers) < 90:
+    ri = getattr(S, "ROSTER_INFO", {})
+    if ri.get("kind") == "saved":
+        age = (pd.Timestamp.now().normalize() - pd.Timestamp(ri["date"])).days
+        notes.append(f"Index roster download failed, so the saved roster from {ri['date']} ({ri['n']} stocks) "
+                     f"was used." + (f" It is {age} days old: index changes since then are missing." if age > 30 else ""))
+    elif len(tickers) < 90:
         notes.append(f"Index roster download failed - only {len(tickers)} fallback tickers were screened.")
 
     data, cov = download_with_retry(tickers, cfg, cfg["history"])
